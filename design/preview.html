@@ -36,13 +36,13 @@
   .replay:active { transform: scale(0.97); }
   .replay:focus-visible { outline: 2px solid var(--field-stand); outline-offset: 2px; }
   h2 { font-size: 14px; font-weight: 600; margin: 40px 0 14px; color: #C9D3D9; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, 380px); gap: 28px 32px; align-items: start; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 400px); gap: 28px 32px; align-items: start; }
   figure { margin: 0; }
   figcaption { font-size: 12px; line-height: 16px; color: #AFBCC4; margin-bottom: 8px; }
 
   /* ---------- The popup ---------- */
   .popup {
-    width: 380px; border-radius: 14px; overflow: hidden; position: relative;
+    width: 400px; border-radius: 14px; overflow: hidden; position: relative;
     background: var(--field-stand); color: var(--ink);
     font-family: "Jost", sans-serif;
     box-shadow: 0 8px 24px rgba(31,26,23,0.22), 0 1px 3px rgba(31,26,23,0.12);
@@ -60,10 +60,9 @@
     font-variant-numeric: tabular-nums;
   }
   .body { margin: 2px 0 0; font-weight: 500; font-size: 13px; line-height: 18px; text-wrap: pretty; }
-  .actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-  .spacer { flex: 1; }
+  .actions { flex: none; width: 76px; display: flex; flex-direction: column; gap: 6px; }
   .btn {
-    font: 600 12.5px/16px "Jost", sans-serif; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    font: 600 12.5px/16px "Jost", sans-serif; padding: 5px 10px; border-radius: 999px; cursor: pointer; text-align: center;
     border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
     transition: transform 160ms var(--ease-out), background-color 160ms ease;
   }
@@ -114,7 +113,7 @@
 <body>
 <header class="board">
   <h1>HealthPopup: compact popups</h1>
-  <p>The popups are now 380&nbsp;px wide and about 105–125&nbsp;px tall (they were 145–170). Snooze and Done are always on the card. The thin line along the bottom drains over 10&nbsp;seconds and pauses while your mouse is over the popup.</p>
+  <p>Every popup is now 400&nbsp;px wide and about 105&nbsp;px tall (they were 145–170). Done and Snooze sit on the right of the card. The thin line along the bottom drains over 10&nbsp;seconds and pauses while your mouse is over the popup.</p>
   <button class="replay" type="button" id="replay">Replay the animation</button>
 </header>
 
@@ -161,22 +160,20 @@ const popup=({head,body,pose,ex=false,reps,left="60%",paused=false,live=false})=
     <div class="copy">
       <div class="title-row"><p class="headline">${head}</p>${reps?`<span class="chip">${reps}</span>`:""}</div>
       <p class="body">${body}</p>
-      <div class="actions">
-        <span class="spacer"></span>
-        <button class="btn" type="button" title="Remind me again in 10 minutes">Snooze</button>
-        <button class="btn primary" type="button">Done</button>
-      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="button">Done</button>
+      <button class="btn" type="button" title="Remind me again in 10 minutes">Snooze</button>
     </div>
   </div>
   <div class="timer"><i style="--left:${left}"></i></div>
 </div>`;
 const fig=(cap,html)=>`<figure><figcaption>${cap}</figcaption>${html}</figure>`;
 
-const STAND={head:"Up you get.",body:"Stand and walk around for two minutes.",pose:"wave"};
+const STAND={head:"Up you get.",body:"Walk around for two minutes.",pose:"wave"};
 document.getElementById("reminders").innerHTML=[
   fig("Stand-up (every 30 min)",popup({...STAND,left:"62%"})),
   fig("Stand-up, mouse over it (timer paused)",popup({...STAND,left:"62%",paused:true})),
-  fig("Both due at once",popup({head:"Walk, then stretch.",body:"Two minutes on your feet, then a few shoulder-blade squeezes.",pose:"walk",reps:"×10",left:"86%"})),
   fig("After Snooze (shows for 2 s)",`<div class="toast"><div class="pip">${pip("snooze")}</div>Back in 10 minutes.</div>`),
 ].join("");
 

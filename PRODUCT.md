@@ -36,7 +36,7 @@ It is a small, friendly companion rather than a productivity or health dashboard
 - **When it stays quiet:**
   - while a full-screen app or a presentation is running
   - after the user has been away (idle for 5 minutes or more resets the timers)
-- **Combined popup:** when both reminders fall due at the same time (every 60 minutes), they merge into one popup.
+- **When both fall due together** (every 60 minutes with the default intervals): the stand-up reminder shows, and the exercise is pushed back 5 minutes so the two never stack. There is no combined popup.
 - **Tray menu:** pause for an hour, show an exercise now, settings, quit.
 
 ## Capabilities and Constraints
