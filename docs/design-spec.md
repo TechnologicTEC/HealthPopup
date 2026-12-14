@@ -1,8 +1,8 @@
 # HealthPopup design spec (from Figma)
 
-Figma file: https://www.figma.com/design/e4fYayqZKZFRsv6u3M8oKI
+Figma file: https://www.figma.com/design/saL3oS4nkRwp9Km8rJw4Fd (owned by the new Figma account, which has a Full seat; the first file, e4fYayqZKZFRsv6u3M8oKI, is retired)
 
-> **Note (compact revision):** The popup was made shorter and Snooze/Done moved onto the card. This revision lives in `design/preview.html`, which is now the source of truth for the popup. The Figma file still shows the older, taller popup, because the Figma Starter plan's 20-calls-a-month MCP allowance ran out. Sync Figma to this spec when calls are available.
+The Figma file and `design/preview.html` both show the compact popup: Snooze and Done on the card, no safety line. Figma's text metrics make the cards about 1–3 px taller than in the browser preview (108 and 126 px).
 
 Direction: a 1950s public-information cartoon. A flat colour field per reminder, two print inks, and Pip the mascot printed slightly off-register.
 
