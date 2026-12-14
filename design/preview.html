@@ -59,9 +59,9 @@
     padding: 1px 7px; border-radius: 6px; background: var(--paper); border: 1.5px solid var(--ink);
     font-variant-numeric: tabular-nums;
   }
-  .body { margin: 2px 0 0; font-weight: 500; font-size: 13px; line-height: 18px; }
+  .body { margin: 2px 0 0; font-weight: 500; font-size: 13px; line-height: 18px; text-wrap: pretty; }
   .actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-  .safety { flex: 1; min-width: 0; font-size: 11px; line-height: 14px; opacity: 0.8; }
+  .spacer { flex: 1; }
   .btn {
     font: 600 12.5px/16px "Jost", sans-serif; padding: 5px 12px; border-radius: 999px; cursor: pointer;
     border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
@@ -162,7 +162,7 @@ const popup=({head,body,pose,ex=false,reps,left="60%",paused=false,live=false})=
       <div class="title-row"><p class="headline">${head}</p>${reps?`<span class="chip">${reps}</span>`:""}</div>
       <p class="body">${body}</p>
       <div class="actions">
-        <span class="safety">${ex?"Stop if anything hurts or tingles.":""}</span>
+        <span class="spacer"></span>
         <button class="btn" type="button" title="Remind me again in 10 minutes">Snooze</button>
         <button class="btn primary" type="button">Done</button>
       </div>

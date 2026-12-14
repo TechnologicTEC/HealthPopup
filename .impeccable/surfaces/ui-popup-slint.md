@@ -21,7 +21,7 @@ OWN-WORLD: A flat committed colour field per reminder. Signal mustard means stan
 
 STORY: At a glance the user sees Pip doing the move and reads one line. They either get up or hover to Done or Snooze. Nothing scolds them.
 
-FIRST VIEWPORT: A 380x107–123 card in the top-right corner, 14px radius, on its colour field. Pip sits at 112px on the left, mid-pose. On the right are an 18px headline with the reps chip beside it, at most two lines of cue, and an actions row (safety line, Snooze, Done) that is always visible. A 3px ink rule along the bottom edge shortens as the auto-hide timer.
+FIRST VIEWPORT: A 380x107–123 card in the top-right corner, 14px radius, on its colour field. Pip sits at 112px on the left, mid-pose. On the right are an 18px headline with the reps chip beside it, at most two lines of cue, and an actions row with Snooze and Done, always visible. A 3px ink rule along the bottom edge shortens as the auto-hide timer.
 
 FORM: Public-information cartoon, my top-ranked grounded candidate, chosen as the pick card. seed:cffe26011b98ca91. Signature interaction: Pip bounces in on a short overshoot and then loops one move from the pose; the rule drains; on hover the rule stops.
 

@@ -29,7 +29,6 @@ Jost throughout (OFL, embedded in the exe).
 | Popup/Body | Medium | 13 / 18 |
 | Popup/Chip | SemiBold | 12 / 15 |
 | Popup/Button | SemiBold | 12.5 / 16 |
-| Popup/Fine | Regular | 11 / 14 (80% opacity) |
 | Settings/Title | Bold | 20 / 24 |
 | Settings/Section | SemiBold | 15 / 20 |
 | Settings/Row | Regular | 14 / 20 |
@@ -45,7 +44,7 @@ Jost throughout (OFL, embedded in the exe).
 - **Copy column (top to bottom):**
   - **Title row:** the headline, plus the reps chip on exercises (gap 8).
   - **Body:** 2 px below the title row, at most two lines.
-  - **Actions row:** 8 px below the body, gap 6. It holds the safety line on exercises ("Stop if anything hurts or tingles.", which fills the free width), then **Snooze** (ghost pill, 1.5 px ink outline) and **Done** (ink pill, paper text). The buttons are always visible; there is no reveal. Button padding is 5/12. Snooze's tooltip reads "Remind me again in 10 minutes".
+  - **Actions row:** 8 px below the body, gap 6. It holds **Snooze** (ghost pill, 1.5 px ink outline) and **Done** (ink pill, paper text), right-aligned. The buttons are always visible; there is no reveal. Button padding is 5/12. Snooze's tooltip reads "Remind me again in 10 minutes".
 - **Timer:** a 3 px ink rule along the bottom edge. Its width is the remaining fraction of the display time. It drains linearly and pauses while hovered (35% opacity).
 - **Buttons:** pressing scales them to 0.97 over 160 ms. Hover tints them with 8% ink.
 - **Snoozed toast:** a mustard pill with sleeping Pip at 38 x 41 and "Back in 10 minutes." It shows for 2 s.
