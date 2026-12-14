@@ -2,7 +2,7 @@
 
 Figma file: https://www.figma.com/design/saL3oS4nkRwp9Km8rJw4Fd (owned by the new Figma account, which has a Full seat; the first file, e4fYayqZKZFRsv6u3M8oKI, is retired)
 
-The Figma file and `design/preview.html` both show the compact popup: Snooze and Done on the card, no safety line. Figma's text metrics make the cards about 1–3 px taller than in the browser preview (108 and 126 px).
+The Figma file and `design/preview.html` both show the compact popup: 400 wide, about 107 px tall for every reminder, with Done over Snooze on the right of the card, no safety line and no combined popup. Figma's text metrics make the card 1 px taller than in the browser preview (108 px).
 
 Direction: a 1950s public-information cartoon. A flat colour field per reminder, two print inks, and Pip the mascot printed slightly off-register.
 
@@ -10,7 +10,7 @@ Direction: a 1950s public-information cartoon. A flat colour field per reminder,
 
 | Token | Hex | Use |
 |---|---|---|
-| field/stand | #F3C12B | Stand-up and combined popups, settings header |
+| field/stand | #F3C12B | Stand-up popup, snoozed toast, settings header |
 | field/exercise | #BFE3D3 | Exercise popups |
 | ink/press | #1F1A17 | All text, linework, timer rule, primary button |
 | ink/teal | #0E7C7B | Pip's off-register fill, sprout leaf, toggles on |
@@ -36,15 +36,16 @@ Jost throughout (OFL, embedded in the exe).
 
 ## Popup
 
-- **Size and placement:** 380 px wide. Height is 107 px when the body fits on one line and 123 px when it wraps to two. All exercise popups are 123 px. It sits 16 px from the top and right edges of the work area of the monitor in use.
+- **Size and placement:** 400 px wide and about 107 px tall for every reminder, set by Pip's height. Bodies of up to three lines fit without growing the card. It sits 16 px from the top and right edges of the work area of the monitor in use.
 - **Card:** radius 14. The shadow is "Popup/Lift": 0 8 24 at 22% ink, plus 0 1 3 at 12% ink.
 - **Content row:**
   - Padding is 12 top and bottom, 10 left, 16 right. Gap is 10 and items are vertically centred.
   - Pip sits at 0.62 scale (74 x 80).
+- **Layout:** Pip, then the copy column (it fills the free width), then the buttons column.
 - **Copy column (top to bottom):**
   - **Title row:** the headline, plus the reps chip on exercises (gap 8).
   - **Body:** 2 px below the title row, at most two lines.
-  - **Actions row:** 8 px below the body, gap 6. It holds **Snooze** (ghost pill, 1.5 px ink outline) and **Done** (ink pill, paper text), right-aligned. The buttons are always visible; there is no reveal. Button padding is 5/12. Snooze's tooltip reads "Remind me again in 10 minutes".
+- **Buttons column:** 76 px wide with a 6 px gap, vertically centred. **Done** (ink pill, paper text) sits on top and **Snooze** (ghost pill, 1.5 px ink outline) below it. Both are full width with centred labels and 5/10 padding, and are always visible, with no reveal. Snooze's tooltip reads "Remind me again in 10 minutes".
 - **Timer:** a 3 px ink rule along the bottom edge. Its width is the remaining fraction of the display time. It drains linearly and pauses while hovered (35% opacity).
 - **Buttons:** pressing scales them to 0.97 over 160 ms. Hover tints them with 8% ink.
 - **Snoozed toast:** a mustard pill with sleeping Pip at 38 x 41 and "Back in 10 minutes." It shows for 2 s.
@@ -53,8 +54,7 @@ Jost throughout (OFL, embedded in the exe).
 
 | Popup | Headline | Body | Chip |
 |---|---|---|---|
-| Stand-up | Up you get. | Stand and walk around for two minutes. | (none) |
-| Combined | Walk, then stretch. | Two minutes on your feet, then a few shoulder-blade squeezes. | ×10 |
+| Stand-up | Up you get. | Walk around for two minutes. | (none) |
 | chin-tuck | Chin tuck | Slide your head straight back, chin level. Hold 2 seconds. | ×10 |
 | shoulder-squeeze | Shoulder squeeze | Pull your shoulder blades together and hold 3 seconds. | ×10 |
 | back-extension | Lean back | Hands behind your head, lean back over your chair, sit up tall. | ×5 |
@@ -68,7 +68,7 @@ Jost throughout (OFL, embedded in the exe).
 
 The Pip component set has 11 poses:
 1. wave (stand-up)
-2. walk (combined)
+2. walk (spare: not used by any popup since the combined popup was dropped)
 3–10. one per exercise
 11. snooze
 
