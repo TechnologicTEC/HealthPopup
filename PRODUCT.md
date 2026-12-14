@@ -72,7 +72,6 @@ It is a small, friendly companion rather than a productivity or health dashboard
 
 - **Research behind the timing and exercise list** is in `docs/PLAN.md`, with links.
 - **Medical claims:** the evidence that breaks help is moderate, and the evidence that stretching adds anything beyond the break itself is weak. So the copy must not make medical claims.
-- **Footer line:** every exercise carries "Stop if anything hurts or tingles."
 - **Nothing to invent:** there are no testimonials, user counts or other proof, and none may be invented.
 
 ## Product Principles
