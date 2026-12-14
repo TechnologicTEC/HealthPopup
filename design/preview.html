@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HealthPopup – popup preview (compact)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --field-stand: #F3C12B;
+    --field-exercise: #BFE3D3;
+    --ink: #1F1A17;
+    --teal: #0E7C7B;
+    --paper: #FFFDF6;
+    --desk: #45545F;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 48px 64px;
+    background: var(--desk);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    color: #E9EEF1;
+  }
+  ::selection { background: var(--field-stand); color: var(--ink); }
+  header.board { max-width: 1240px; margin-bottom: 28px; }
+  header.board h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+  header.board p { margin: 0; font-size: 14px; line-height: 20px; color: #C9D3D9; max-width: 70ch; }
+  .replay {
+    margin-top: 14px; font: 600 13px/16px "Segoe UI", system-ui, sans-serif;
+    padding: 7px 14px; border-radius: 999px; border: 1.5px solid #E9EEF1;
+    background: transparent; color: #E9EEF1; cursor: pointer;
+    transition: transform 160ms var(--ease-out);
+  }
+  .replay:active { transform: scale(0.97); }
+  .replay:focus-visible { outline: 2px solid var(--field-stand); outline-offset: 2px; }
+  h2 { font-size: 14px; font-weight: 600; margin: 40px 0 14px; color: #C9D3D9; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, 380px); gap: 28px 32px; align-items: start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; line-height: 16px; color: #AFBCC4; margin-bottom: 8px; }
+
+  /* ---------- The popup ---------- */
+  .popup {
+    width: 380px; border-radius: 14px; overflow: hidden; position: relative;
+    background: var(--field-stand); color: var(--ink);
+    font-family: "Jost", sans-serif;
+    box-shadow: 0 8px 24px rgba(31,26,23,0.22), 0 1px 3px rgba(31,26,23,0.12);
+  }
+  .popup.exercise { background: var(--field-exercise); }
+  .content { display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px 10px; }
+  .pip { flex: none; width: 74px; height: 80px; }
+  .pip svg { width: 100%; height: 100%; overflow: visible; }
+  .copy { flex: 1; min-width: 0; }
+  .title-row { display: flex; align-items: center; gap: 8px; }
+  .headline { margin: 0; font-weight: 700; font-size: 18px; line-height: 22px; letter-spacing: -0.01em; }
+  .chip {
+    flex: none; font-weight: 600; font-size: 12px; line-height: 15px;
+    padding: 1px 7px; border-radius: 6px; background: var(--paper); border: 1.5px solid var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .body { margin: 2px 0 0; font-weight: 500; font-size: 13px; line-height: 18px; }
+  .actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .safety { flex: 1; min-width: 0; font-size: 11px; line-height: 14px; opacity: 0.8; }
+  .btn {
+    font: 600 12.5px/16px "Jost", sans-serif; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--ink); background: transparent; color: var(--ink);
+    transition: transform 160ms var(--ease-out), background-color 160ms ease;
+  }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn:active { transform: scale(0.97); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover { background: rgba(31,26,23,0.08); }
+    .btn.primary:hover { background: #3A332E; }
+  }
+  .timer { height: 3px; }
+  .timer > i { display: block; height: 100%; width: var(--left, 60%); background: var(--ink); }
+  .popup.paused .timer > i, .popup.live:hover .timer > i { opacity: 0.35; }
+
+  /* Snoozed toast */
+  .toast {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 18px 6px 8px;
+    border-radius: 14px; background: var(--field-stand); color: var(--ink);
+    font: 600 12.5px/16px "Jost", sans-serif;
+    box-shadow: 0 8px 24px rgba(31,26,23,0.22), 0 1px 3px rgba(31,26,23,0.12);
+  }
+  .toast .pip { width: 38px; height: 41px; }
+
+  /* ---------- Motion (live demo only) ---------- */
+  .stage { position: relative; height: 140px; max-width: 1240px; border-radius: 10px; background: #3B4952; overflow: hidden; }
+  .stage .popup { position: absolute; top: 16px; right: 16px; }
+  .live { opacity: 0; transform: translateX(28px); }
+  .live.in { animation: enter 280ms var(--ease-out) forwards; }
+  .live.in .pip { animation: pop 520ms cubic-bezier(0.34, 1.4, 0.64, 1) 80ms both; }
+  .live.in .arm-right { transform-box: view-box; transform-origin: 83px 62px; animation: wave 600ms var(--ease-in-out) 500ms 3 both; }
+  .live.in .timer > i { animation: drain var(--show, 10s) linear 300ms forwards; }
+  .live.in:hover .timer > i { animation-play-state: paused; }
+  .live.out { animation: exit 180ms var(--ease-out) forwards; }
+  @keyframes enter { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes exit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(16px); } }
+  @keyframes pop { from { transform: translateY(10px); } to { transform: none; } }
+  @keyframes wave { 0%,100% { transform: rotate(0); } 50% { transform: rotate(16deg); } }
+  @keyframes drain { from { width: 100%; } to { width: 0%; } }
+  @media (prefers-reduced-motion: reduce) {
+    .live.in { animation: fade 200ms ease forwards; transform: none; }
+    .live.in .pip, .live.in .arm-right { animation: none; }
+    .live.out { animation: fadeout 200ms ease forwards; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes fadeout { to { opacity: 0; } }
+  }
+</style>
+</head>
+<body>
+<header class="board">
+  <h1>HealthPopup: compact popups</h1>
+  <p>The popups are now 380&nbsp;px wide and about 105–125&nbsp;px tall (they were 145–170). Snooze and Done are always on the card. The thin line along the bottom drains over 10&nbsp;seconds and pauses while your mouse is over the popup.</p>
+  <button class="replay" type="button" id="replay">Replay the animation</button>
+</header>
+
+<h2>Live: how it arrives in the corner of your screen</h2>
+<div class="stage" id="stage"></div>
+
+<h2>Reminders</h2>
+<div class="grid" id="reminders"></div>
+
+<h2>Posture exercises (one every 20 minutes, in rotation)</h2>
+<div class="grid" id="exercises"></div>
+
+<script>
+const INK="#1F1A17", TEAL="#0E7C7B", PAPER="#FFFDF6", CHEEK="#E2492F";
+const st=(w=4)=>`stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+const foot=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="4" fill="${INK}"/>`;
+const eyes={open:`<ellipse cx="50" cy="50" rx="3" ry="4" fill="${INK}"/><ellipse cx="66" cy="50" rx="3" ry="4" fill="${INK}"/>`,happy:`<path d="M46 51 Q50 45 54 51" ${st(2.5)}/><path d="M62 51 Q66 45 70 51" ${st(2.5)}/>`,closed:`<path d="M46 49 Q50 53 54 49" ${st(2.5)}/><path d="M62 49 Q66 53 70 49" ${st(2.5)}/>`,up:`<ellipse cx="50" cy="46" rx="3" ry="4" fill="${INK}"/><ellipse cx="66" cy="46" rx="3" ry="4" fill="${INK}"/>`};
+const mouths={smile:`<path d="M51 63 Q58 70 65 63" ${st(2.5)}/>`,o:`<ellipse cx="58" cy="65" rx="3" ry="3.5" fill="${INK}"/>`,flat:`<path d="M53 65 L63 65" ${st(2.5)}/>`};
+const cheeks=`<ellipse cx="43" cy="59" rx="4" ry="2.5" fill="${CHEEK}" opacity="0.85"/><ellipse cx="73" cy="59" rx="4" ry="2.5" fill="${CHEEK}" opacity="0.85"/>`;
+const sprout=`<path d="M58 26 Q56 17 60 11" ${st(2.5)}/><path d="M60 12 Q66 2 77 6 Q71 16 60 12 Z" fill="${TEAL}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+const legs=`<g class="leg-left"><path d="M50 90 L47 111" ${st()}/>${foot(44,113)}</g><g class="leg-right"><path d="M66 90 L69 111" ${st()}/>${foot(72,113)}</g>`;
+const armsDown=`<g class="arm-left"><path d="M33 66 Q25 76 24 88" ${st()}/></g><g class="arm-right"><path d="M83 66 Q91 76 92 88" ${st()}/></g>`;
+const curl=(cx,cy)=>`<path d="M${cx-8} ${cy+2} A8 8 0 1 1 ${cx+6} ${cy+5}" ${st(2.5)}/><path d="M${cx+1} ${cy+6} L${cx+6} ${cy+5} L${cx+5} ${cy}" ${st(2.5)}/>`;
+const poses={
+  wave:{legs,back:`<g class="arm-left"><path d="M33 66 Q25 76 24 88" ${st()}/></g><g class="arm-right"><path d="M83 62 Q98 50 100 32" ${st()}/><circle cx="100" cy="29" r="4" fill="${INK}"/></g>`,eyes:"happy",mouth:"smile",tilt:0,props:`<g class="motion"><path d="M106 20 Q112 26 110 34" ${st(2)}/><path d="M92 18 Q90 12 94 8" ${st(2)}/></g>`},
+  walk:{legs:`<g class="leg-left"><path d="M50 90 L40 109" ${st()}/>${foot(37,111)}</g><g class="leg-right"><path d="M66 90 L77 108" ${st()}/>${foot(80,110)}</g>`,back:`<g class="arm-left"><path d="M33 66 Q24 72 22 84" ${st()}/></g><g class="arm-right"><path d="M83 66 Q94 74 100 82" ${st()}/></g>`,eyes:"open",mouth:"smile",tilt:5,props:`<g class="motion"><path d="M12 100 L22 100" ${st(2)}/><path d="M8 92 L18 92" ${st(2)}/></g>`},
+  "chin-tuck":{legs,back:`<g class="arm-left"><path d="M33 66 Q25 76 24 88" ${st()}/></g>`,front:`<g class="arm-right"><path d="M84 68 Q86 80 66 74" ${st()}/><circle cx="64" cy="73" r="3.5" fill="${INK}"/></g>`,eyes:"open",mouth:"flat",tilt:-5},
+  "shoulder-squeeze":{legs,back:`<g class="arm-left"><path d="M33 66 L19 74 L27 86" ${st()}/></g><g class="arm-right"><path d="M83 66 L97 74 L89 86" ${st()}/></g>`,eyes:"closed",mouth:"o",tilt:0,props:`<g class="motion"><path d="M20 58 Q14 64 16 70" ${st(2)}/><path d="M96 58 Q102 64 100 70" ${st(2)}/></g>`},
+  "back-extension":{legs,back:`<g class="arm-left"><path d="M34 60 L18 44 L36 29" ${st()}/></g><g class="arm-right"><path d="M82 60 L98 44 L80 29" ${st()}/></g>`,eyes:"up",mouth:"smile",tilt:-8},
+  "chest-opener":{legs,back:`<g class="arm-left"><path d="M33 66 Q18 76 30 96" ${st()}/></g><g class="arm-right"><path d="M83 66 Q98 76 86 96" ${st()}/></g>`,eyes:"up",mouth:"o",tilt:0,props:`<g class="motion"><path d="M14 66 L6 62" ${st(2)}/><path d="M102 66 L110 62" ${st(2)}/></g>`},
+  "neck-stretch":{legs,back:`<g class="arm-left"><path d="M33 66 Q25 76 24 88" ${st()}/></g>`,front:`<g class="arm-right"><path d="M84 64 Q100 38 74 30" ${st()}/><circle cx="72" cy="30" r="3.5" fill="${INK}"/></g>`,eyes:"closed",mouth:"smile",tilt:14},
+  "shoulder-rolls":{legs,back:armsDown,eyes:"open",mouth:"smile",tilt:0,props:`<g class="motion">${curl(22,44)}${curl(94,44)}</g>`},
+  "seated-twist":{legs,back:`<g class="arm-right"><path d="M83 66 Q96 70 99 82" ${st()}/></g>`,front:`<g class="arm-left"><path d="M34 70 Q50 84 72 76" ${st()}/><circle cx="74" cy="75" r="3.5" fill="${INK}"/></g>`,eyes:"closed",mouth:"flat",tilt:-3,props:`<g class="motion"><path d="M24 98 Q58 118 94 98" ${st(2.5)}/><path d="M88 96 L94 98 L91 104" ${st(2.5)}/></g>`},
+  "hip-flexor":{legs:`<g class="leg-left"><path d="M50 90 L36 98 L35 111" ${st()}/>${foot(32,113)}</g><g class="leg-right"><path d="M66 90 L86 104 L98 110" ${st()}/>${foot(101,112)}</g>`,back:`<g class="arm-left"><path d="M33 66 L22 76 L34 86" ${st()}/></g><g class="arm-right"><path d="M83 66 L94 76 L82 86" ${st()}/></g>`,eyes:"open",mouth:"smile",tilt:0},
+  snooze:{legs,back:armsDown,eyes:"closed",mouth:"flat",tilt:-4,props:`<g class="motion"><path d="M92 22 L100 22 L92 30 L100 30" ${st(2.2)}/><path d="M104 8 L110 8 L104 14 L110 14" ${st(2)}/></g>`},
+};
+const pip=name=>{const p=poses[name];const torso=`<g class="torso" transform="rotate(${p.tilt} 58 90)"><ellipse cx="62" cy="62" rx="28" ry="34" fill="${TEAL}"/><ellipse cx="58" cy="59" rx="28" ry="34" fill="${PAPER}" stroke="${INK}" stroke-width="3"/>${eyes[p.eyes]}${mouths[p.mouth]}${cheeks}${sprout}</g>`;
+  return `<svg viewBox="0 0 120 130" aria-hidden="true">${p.legs}${p.back||""}${torso}${p.front||""}${p.props||""}</svg>`;};
+
+const popup=({head,body,pose,ex=false,reps,left="60%",paused=false,live=false})=>`
+<div class="popup${ex?" exercise":""}${paused?" paused":""}${live?" live":""}" role="status">
+  <div class="content">
+    <div class="pip">${pip(pose)}</div>
+    <div class="copy">
+      <div class="title-row"><p class="headline">${head}</p>${reps?`<span class="chip">${reps}</span>`:""}</div>
+      <p class="body">${body}</p>
+      <div class="actions">
+        <span class="safety">${ex?"Stop if anything hurts or tingles.":""}</span>
+        <button class="btn" type="button" title="Remind me again in 10 minutes">Snooze</button>
+        <button class="btn primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+  <div class="timer"><i style="--left:${left}"></i></div>
+</div>`;
+const fig=(cap,html)=>`<figure><figcaption>${cap}</figcaption>${html}</figure>`;
+
+const STAND={head:"Up you get.",body:"Stand and walk around for two minutes.",pose:"wave"};
+document.getElementById("reminders").innerHTML=[
+  fig("Stand-up (every 30 min)",popup({...STAND,left:"62%"})),
+  fig("Stand-up, mouse over it (timer paused)",popup({...STAND,left:"62%",paused:true})),
+  fig("Both due at once",popup({head:"Walk, then stretch.",body:"Two minutes on your feet, then a few shoulder-blade squeezes.",pose:"walk",reps:"×10",left:"86%"})),
+  fig("After Snooze (shows for 2 s)",`<div class="toast"><div class="pip">${pip("snooze")}</div>Back in 10 minutes.</div>`),
+].join("");
+
+const EX=[
+  ["chin-tuck","Chin tuck","Slide your head straight back, chin level. Hold 2 seconds.","×10"],
+  ["shoulder-squeeze","Shoulder squeeze","Pull your shoulder blades together and hold 3 seconds.","×10"],
+  ["back-extension","Lean back","Hands behind your head, lean back over your chair, sit up tall.","×5"],
+  ["chest-opener","Chest opener","Clasp your hands behind you, lift your chest, look slightly up.","20 s"],
+  ["neck-stretch","Neck stretch","Tip your ear towards your shoulder and let it hang. Swap sides.","20 s each"],
+  ["shoulder-rolls","Shoulder rolls","Roll your shoulders up, back and down. Slowly.","×10"],
+  ["seated-twist","Seated twist","Sit tall and turn your chest to one side. Swap sides.","15 s each"],
+  ["hip-flexor","Hip stretch","Step one foot back into a small lunge, tuck your hips under.","20 s each"],
+];
+document.getElementById("exercises").innerHTML=EX.map(([pose,head,body,reps],k)=>fig(head,popup({head,body,pose,reps,ex:true,left:`${34+k*7}%`}))).join("");
+
+const stage=document.getElementById("stage");
+let outTimer;
+function play(){
+  clearTimeout(outTimer);
+  stage.innerHTML=popup({...STAND,live:true,left:"100%"});
+  const el=stage.querySelector(".popup");
+  void el.offsetWidth; el.classList.add("in");
+  const bar=el.querySelector(".timer > i");
+  bar.addEventListener("animationend",()=>{el.classList.remove("in");el.style.opacity=1;el.style.transform="none";el.classList.add("out");},{once:true});
+  el.querySelectorAll(".btn").forEach(b=>b.addEventListener("click",()=>{el.classList.remove("in");el.style.opacity=1;el.style.transform="none";el.classList.add("out");}));
+}
+document.getElementById("replay").addEventListener("click",play);
+play();
+</script>
+</body>
+</html>
