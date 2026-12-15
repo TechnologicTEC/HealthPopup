@@ -6,6 +6,20 @@ Built natively in Rust with [Slint](https://slint.dev) so it stays light on RAM 
 
 > These reminders are general wellbeing prompts, not medical advice. Stop any movement that hurts, or causes numbness or tingling.
 
+## Download
+
+[![Download HealthPopup for Windows](https://img.shields.io/badge/Download-HealthPopup%20for%20Windows-0E7C7B?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/TechnologicTEC/HealthPopup/releases/latest/download/HealthPopup-Setup.exe)
+
+1. Click the button above to download `HealthPopup-Setup.exe` (about 6 MB).
+2. Run it. It installs just for you, so it doesn't need admin rights.
+3. Leave "Start HealthPopup when I sign in to Windows" ticked if you want it to start by itself every day.
+
+HealthPopup then runs in the tray, near the clock. Right-click Pip's head there for Settings, Pause or Quit. To uninstall, go to Settings → Apps → Installed apps.
+
+**"Windows protected your PC":** the installer isn't code-signed, so Windows SmartScreen may show this warning. Click **More info**, then **Run anyway**.
+
+Every version is on the [Releases page](https://github.com/TechnologicTEC/HealthPopup/releases). Made for Windows 11, 64-bit.
+
 ## Footprint
 
 Release build, Windows 11, 1920 × 1080 at 125%. "RAM" is the private working set, the figure Task Manager shows in its Memory column.
@@ -55,6 +69,8 @@ cargo run --release -- --settings
 
 ### Installer
 
+To build the installer yourself (most people should use the [Download](#download) button instead):
+
 ```powershell
 winget install JRSoftware.InnoSetup
 .\installer\build.ps1
@@ -64,6 +80,13 @@ This writes `installer\Output\HealthPopup-Setup-0.1.0.exe`. It is a per-user ins
 - It installs to `%LOCALAPPDATA%\Programs\HealthPopup`.
 - It adds Start menu shortcuts, and can optionally add the HKCU Run entry that starts the app with Windows.
 - Uninstalling stops the app, removes its Run entry and deletes its settings.
+
+To publish a new version, raise the version in `Cargo.toml`, `AppVersion` in `installer/healthpopup.iss` and `VERSION` in `src/main.rs` (shown in Settings), build, then attach the installer to a GitHub release under the name `HealthPopup-Setup.exe`. Keeping that name means the Download button always points at the newest release:
+
+```powershell
+Copy-Item installer\Output\HealthPopup-Setup-0.2.0.exe HealthPopup-Setup.exe
+gh release create v0.2.0 HealthPopup-Setup.exe --title "HealthPopup 0.2.0" --notes "What changed"
+```
 
 ## How it is put together
 
