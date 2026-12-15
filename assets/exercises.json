@@ -1,0 +1,10 @@
+[
+  { "id": "chin-tuck", "name": "Chin tuck", "headline": "Chin tuck", "body": "Slide your head straight back, chin level. Hold 2 seconds.", "chip": "×10", "pose": "chin-tuck" },
+  { "id": "shoulder-squeeze", "name": "Shoulder squeeze", "headline": "Shoulder squeeze", "body": "Pull your shoulder blades together and hold 3 seconds.", "chip": "×10", "pose": "shoulder-squeeze" },
+  { "id": "back-extension", "name": "Lean back", "headline": "Lean back", "body": "Hands behind your head, lean back over your chair, sit up tall.", "chip": "×5", "pose": "back-extension" },
+  { "id": "chest-opener", "name": "Chest opener", "headline": "Chest opener", "body": "Clasp your hands behind you, lift your chest, look slightly up.", "chip": "20 s", "pose": "chest-opener" },
+  { "id": "neck-stretch", "name": "Neck stretch", "headline": "Neck stretch", "body": "Tip your ear towards your shoulder and let it hang. Swap sides.", "chip": "20 s each", "pose": "neck-stretch" },
+  { "id": "shoulder-rolls", "name": "Shoulder rolls", "headline": "Shoulder rolls", "body": "Roll your shoulders up, back and down. Slowly.", "chip": "×10", "pose": "shoulder-rolls" },
+  { "id": "seated-twist", "name": "Seated twist", "headline": "Seated twist", "body": "Sit tall and turn your chest to one side. Swap sides.", "chip": "15 s each", "pose": "seated-twist" },
+  { "id": "hip-flexor", "name": "Hip stretch", "headline": "Hip stretch", "body": "Step one foot back into a small lunge, tuck your hips under.", "chip": "20 s each", "pose": "hip-flexor" }
+]

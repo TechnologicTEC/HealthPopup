@@ -1,0 +1,63 @@
+// Tokens from docs/design-spec.md ("HealthPopup colour" in Figma).
+import "fonts/Jost-Variable.ttf";
+
+export global Theme {
+    out property <color> field-stand: #F3C12B;
+    out property <color> field-exercise: #BFE3D3;
+    out property <color> ink: #1F1A17;
+    out property <color> ink-hover: #3A332E;
+    out property <color> ink-muted: #1F1A17.with-alpha(0.66);
+    out property <color> ink-tint: #1F1A17.with-alpha(0.08);
+    out property <color> teal: #0E7C7B;
+    out property <color> paper: #FFFDF6;
+    out property <color> surface: #F2F4F0;
+    out property <color> line: #D9D2C2;
+    out property <string> font: "Jost";
+
+    // Popup/Lift shadow: 0 8 24 at 22% ink, plus 0 1 3 at 12% ink.
+    out property <color> lift-far: #1F1A17.with-alpha(0.22);
+    out property <color> lift-near: #1F1A17.with-alpha(0.12);
+}
+
+// Done (ink pill) and Snooze (ghost pill). Slint's software renderer cannot
+// scale, so the 0.97 press is drawn as the pill drawing in by 1 px a side.
+export component PillButton {
+    in property <string> text;
+    in property <bool> primary;
+    callback clicked;
+    out property <bool> hovered: ta.has-hover;
+
+    min-height: 29px;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    pill := Rectangle {
+        property <length> inset: ta.pressed ? 1px : 0px;
+        animate inset { duration: 160ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+        x: inset;
+        y: inset / 2;
+        width: parent.width - 2 * inset;
+        height: parent.height - inset;
+        border-radius: self.height / 2;
+        border-width: 1.5px;
+        border-color: Theme.ink;
+        background: root.primary
+            ? (ta.has-hover ? Theme.ink-hover : Theme.ink)
+            : (ta.has-hover ? Theme.ink-tint : transparent);
+        animate background { duration: 160ms; }
+        Text {
+            text: root.text;
+            font-family: Theme.font;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: root.primary ? Theme.paper : Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}

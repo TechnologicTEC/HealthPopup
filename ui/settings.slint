@@ -1,0 +1,346 @@
+// The settings window, from the "Settings window" frame in Figma.
+// Changes apply and save as you go; the app owns the values (src/main.rs).
+import { Theme } from "theme.slint";
+import { Pip, Pose } from "mascot/pip.slint";
+
+export struct ExerciseItem {
+    name: string,
+    on: bool,
+}
+
+component RoundButton {
+    in property <string> glyph;
+    in property <string> label;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        border-radius: self.width / 2;
+        border-width: 1.5px;
+        border-color: Theme.ink;
+        background: ta.pressed ? Theme.ink.with-alpha(0.16) : ta.has-hover ? Theme.ink-tint : transparent;
+        // Minus and plus, drawn so they sit centred whatever the font.
+        Rectangle { width: 10px; height: 1.75px; background: Theme.ink; border-radius: 1px; }
+        if root.glyph == "+": Rectangle { width: 1.75px; height: 10px; background: Theme.ink; border-radius: 1px; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Stepper {
+    in property <string> value;
+    in property <string> label;
+    callback step(int);
+    width: 132px;
+    height: 28px;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-action-increment => { root.step(1); }
+    accessible-action-decrement => { root.step(-1); }
+    HorizontalLayout {
+        RoundButton { glyph: "-"; label: "Less"; clicked => { root.step(-1); } }
+        Text {
+            text: root.value;
+            font-size: 14px;
+            font-weight: 500;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        RoundButton { glyph: "+"; label: "More"; clicked => { root.step(1); } }
+    }
+}
+
+component Toggle {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled;
+    width: 40px;
+    height: 22px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.on;
+    accessible-checkable: true;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        border-radius: self.height / 2;
+        background: root.on ? Theme.teal : Theme.line;
+        animate background { duration: 160ms; }
+        knob := Rectangle {
+            width: 16px;
+            height: 16px;
+            y: 3px;
+            x: root.on ? parent.width - self.width - 3px : 3px;
+            animate x { duration: 160ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+            border-radius: 8px;
+            background: Theme.paper;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+component Checkbox {
+    in property <bool> checked;
+    in property <string> text;
+    callback toggled;
+    height: 20px;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.checked;
+    accessible-checkable: true;
+    accessible-action-default => { root.toggled(); }
+    Rectangle {
+        x: 0;
+        width: 18px;
+        height: 18px;
+        border-radius: 3px;
+        border-width: 1.5px;
+        border-color: Theme.ink;
+        background: root.checked ? Theme.ink : Theme.paper;
+        if root.checked: Path {
+            width: 12px;
+            height: 10px;
+            viewbox-width: 12;
+            viewbox-height: 10;
+            commands: "M1.5 5.2 L4.6 8.2 L10.5 1.8";
+            stroke: Theme.paper;
+            stroke-width: 2px;
+            fill: transparent;
+            stroke-line-cap: round;
+        }
+    }
+    Text {
+        x: 28px;
+        text: root.text;
+        font-size: 14px;
+        color: Theme.ink;
+        vertical-alignment: center;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// A time such as 09:00. Click for 30 minutes later, right-click for earlier,
+// or use the mouse wheel.
+component TimeBox {
+    in property <string> value;
+    in property <string> label;
+    callback step(int);
+    width: 62px;
+    height: 30px;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-action-increment => { root.step(1); }
+    accessible-action-decrement => { root.step(-1); }
+    Rectangle {
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: ta.has-hover ? Theme.line.with-alpha(0.6) : Theme.surface;
+        Text {
+            text: root.value;
+            font-size: 14px;
+            font-weight: 500;
+            color: Theme.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.step(-1);
+            }
+        }
+        clicked => { root.step(1); }
+        scroll-event(e) => {
+            if e.delta-y > 0 { root.step(1); } else if e.delta-y < 0 { root.step(-1); }
+            accept
+        }
+    }
+}
+
+component SectionTitle inherits Text {
+    font-size: 15px;
+    font-weight: 600;
+    color: Theme.ink;
+}
+
+component Panel inherits Rectangle {
+    background: Theme.paper;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+component Divider inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+component Row {
+    in property <string> title;
+    in property <string> hint;
+    in property <length> row-height: root.hint != "" ? 62px : 47px;
+    height: row-height;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text { text: root.title; font-size: 14px; color: Theme.ink; }
+            if root.hint != "": Text { text: root.hint; font-size: 11.5px; color: Theme.ink-muted; }
+        }
+        HorizontalLayout {
+            alignment: end;
+            VerticalLayout {
+                alignment: center;
+                @children
+            }
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    in property <string> stand-value: "30 min";
+    in property <string> exercise-value: "20 min";
+    in property <string> popup-value: "10 s";
+    in property <bool> hours-only;
+    in property <string> work-start: "09:00";
+    in property <string> work-end: "18:00";
+    in property <bool> quiet-full-screen: true;
+    in property <bool> autostart: true;
+    in property <[ExerciseItem]> exercises;
+    in property <string> version: "0.1";
+    in property <length> fit-height: 835px;
+
+    callback step(string, int);
+    callback toggle(string);
+    callback exercise-toggled(int);
+
+    title: "HealthPopup settings";
+    icon: @image-url("mascot/tray-active.svg");
+    default-font-family: Theme.font;
+    background: Theme.surface;
+    width: 460px;
+    height: min(content.preferred-height, root.fit-height);
+
+    Flickable {
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            // Header: mustard band, waving Pip.
+            Rectangle {
+                height: 89px;
+                background: Theme.field-stand;
+                Pip { x: 16px; y: 4px; width: 74px; height: 81px; pose: Pose.wave; frame: 0; }
+                VerticalLayout {
+                    x: 104px;
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: "Settings"; font-size: 20px; font-weight: 700; color: Theme.ink; }
+                    Text { text: "Changes save as you go."; font-size: 13px; font-weight: 500; color: Theme.ink; }
+                }
+            }
+
+            VerticalLayout {
+                padding: 20px;
+                padding-bottom: 16px;
+                spacing: 8px;
+
+                SectionTitle { text: "Reminders"; }
+                Panel {
+                    VerticalLayout {
+                        Row {
+                            title: "Stand up and walk";
+                            hint: "How often to get up";
+                            Stepper { value: root.stand-value; label: "Stand up and walk"; step(d) => { root.step("stand", d); } }
+                        }
+                        Divider { }
+                        Row {
+                            title: "Posture exercise";
+                            hint: "How often to do one small move";
+                            Stepper { value: root.exercise-value; label: "Posture exercise"; step(d) => { root.step("exercise", d); } }
+                        }
+                        Divider { }
+                        Row {
+                            title: "Popup stays for";
+                            hint: "Hover over a popup to keep it open";
+                            Stepper { value: root.popup-value; label: "Popup stays for"; step(d) => { root.step("popup", d); } }
+                        }
+                    }
+                }
+
+                Rectangle { height: 12px; }
+                SectionTitle { text: "When to remind me"; }
+                Panel {
+                    VerticalLayout {
+                        Row {
+                            title: "Only during working hours";
+                            Toggle { on: root.hours-only; label: "Only during working hours"; toggled => { root.toggle("hours-only"); } }
+                        }
+                        Divider { }
+                        Row {
+                            title: "Working hours";
+                            row-height: 55px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                TimeBox { value: root.work-start; label: "Start of working hours"; step(d) => { root.step("start", d); } }
+                                Text { text: "to"; font-size: 14px; color: Theme.ink; vertical-alignment: center; }
+                                TimeBox { value: root.work-end; label: "End of working hours"; step(d) => { root.step("end", d); } }
+                            }
+                        }
+                        Divider { }
+                        Row {
+                            title: "Stay quiet in full-screen apps";
+                            hint: "Games, videos and presentations";
+                            Toggle { on: root.quiet-full-screen; label: "Stay quiet in full-screen apps"; toggled => { root.toggle("quiet"); } }
+                        }
+                        Divider { }
+                        Row {
+                            title: "Start with Windows";
+                            Toggle { on: root.autostart; label: "Start with Windows"; toggled => { root.toggle("autostart"); } }
+                        }
+                    }
+                }
+
+                Rectangle { height: 12px; }
+                SectionTitle { text: "Exercises to include"; }
+                Panel {
+                    height: 146px;
+                    for item[i] in root.exercises: Checkbox {
+                        x: 17px + mod(i, 2) * 188px;
+                        y: 15px + floor(i / 2) * 32px;
+                        width: 176px;
+                        text: item.name;
+                        checked: item.on;
+                        toggled => { root.exercise-toggled(i); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 4px;
+                padding-bottom: 14px;
+                Text { text: "HealthPopup " + root.version; font-size: 12px; color: Theme.ink-muted; }
+                Text { text: "Made with Slint"; font-size: 12px; color: Theme.ink-muted; horizontal-alignment: right; }
+            }
+        }
+    }
+}
