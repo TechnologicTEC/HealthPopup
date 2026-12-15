@@ -1,0 +1,291 @@
+// The reminder popup and the snoozed toast. Sizes, copy and motion follow
+// docs/design-spec.md; design/preview.html is the visual reference.
+import { Theme, PillButton } from "theme.slint";
+import { Pip, Pose } from "mascot/pip.slint";
+
+export { Pose }
+
+// Transparent room around the card for its shadow (the card itself sits
+// 16 px from the top and right of the work area).
+export global PopupFrame {
+    out property <length> left: 24px;
+    out property <length> top: 16px;
+    out property <length> right: 16px;
+    out property <length> bottom: 32px;
+}
+
+// A card with the two-layer "Popup/Lift" shadow.
+component LiftCard inherits Rectangle {
+    in property <color> field;
+    near := Rectangle {
+        width: 100%; height: 100%;
+        border-radius: root.border-radius;
+        background: root.field;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-blur: 3px;
+        drop-shadow-color: Theme.lift-near;
+    }
+    Rectangle {
+        width: 100%; height: 100%;
+        border-radius: root.border-radius;
+        background: root.field;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Theme.lift-far;
+    }
+    @children
+}
+
+export component Popup inherits Window {
+    // Content
+    in property <bool> exercise;
+    in property <string> headline;
+    in property <string> body;
+    in property <string> chip;
+    in property <Pose> pose;
+
+    // Driven by the app (see src/popup.rs)
+    in property <bool> reduced-motion;      // Windows "Animation effects" off
+    in property <int> phase: 0;             // 0 before enter, 1 shown, 2 leaving
+    in property <float> fade: 1;            // opacity used when reduced-motion is on
+    in property <float> remaining: 1;       // timer rule, 1 = full width
+    in property <int> pip-frame;
+    in property <length> pip-bob;
+    in property <length> pip-arms-x;
+    in property <length> pip-arms-y;
+    out property <bool> hovered: card-area.has-hover || done.hovered || snooze.hovered;
+
+    callback done();
+    callback snooze();
+
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    title: "HealthPopup";
+    default-font-family: Theme.font;
+    width: PopupFrame.left + 400px + PopupFrame.right;
+    height: PopupFrame.top + 107px + PopupFrame.bottom;
+
+    // Enter: x 28 -> 0 over 280 ms, opacity 0 -> 1 over 200 ms.
+    // Exit: x 0 -> 16, opacity 1 -> 0 over 180 ms. Pip pops up 14 px, 80 ms after the card.
+    property <length> slide: 28px;
+    property <float> appear: 0;
+    property <length> pip-pop: 14px;
+    states [
+        shown when root.phase == 1: {
+            slide: 0px;
+            appear: 1;
+            pip-pop: 0px;
+            in {
+                animate slide { duration: 280ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+                animate appear { duration: 200ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+                animate pip-pop { delay: 80ms; duration: 500ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
+            }
+        }
+        leaving when root.phase == 2: {
+            slide: 16px;
+            appear: 0;
+            pip-pop: 0px;
+            in {
+                animate slide, appear { duration: 180ms; easing: ease-out; }
+            }
+        }
+    ]
+
+    card := LiftCard {
+        x: PopupFrame.left + (root.reduced-motion ? 0px : root.slide);
+        y: PopupFrame.top;
+        width: 400px;
+        height: 107px;
+        border-radius: 14px;
+        field: root.exercise ? Theme.field-exercise : Theme.field-stand;
+        opacity: root.reduced-motion ? root.fade : root.appear;
+
+        card-area := TouchArea { }
+
+        Rectangle {
+            clip: true;
+            border-radius: 14px;
+
+            HorizontalLayout {
+                padding-top: 12px;
+                padding-bottom: 12px + 3px;
+                padding-left: 10px;
+                padding-right: 16px;
+                spacing: 10px;
+                alignment: stretch;
+
+                Rectangle {
+                    width: 74px;
+                    height: 80px;
+                    Pip {
+                        y: root.reduced-motion ? 0px : root.pip-pop;
+                        width: 74px;
+                        height: 80px;
+                        pose: root.pose;
+                        frame: root.pip-frame;
+                        bob: root.pip-bob;
+                        arms-x: root.pip-arms-x;
+                        arms-y: root.pip-arms-y;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 2px;
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        Text {
+                            text: root.headline;
+                            font-size: 18px;
+                            font-weight: 700;
+                            letter-spacing: -0.18px;
+                            color: Theme.ink;
+                            vertical-alignment: center;
+                        }
+                        if root.chip != "": Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            height: chip-text.preferred-height + 2px + 3px;
+                            border-radius: 6px;
+                            border-width: 1.5px;
+                            border-color: Theme.ink;
+                            background: Theme.paper;
+                            HorizontalLayout {
+                                padding-left: 7px + 1.5px;
+                                padding-right: 7px + 1.5px;
+                                chip-text := Text {
+                                    text: root.chip;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: Theme.ink;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.body;
+                        font-size: 13px;
+                        font-weight: 500;
+                        color: Theme.ink;
+                        wrap: word-wrap;
+                    }
+                }
+
+                VerticalLayout {
+                    width: 76px;
+                    alignment: center;
+                    spacing: 6px;
+                    done := PillButton {
+                        text: "Done";
+                        primary: true;
+                        clicked => { root.done(); }
+                    }
+                    snooze := PillButton {
+                        text: "Snooze";
+                        accessible-description: "Remind me again in 10 minutes";
+                        clicked => { root.snooze(); }
+                    }
+                }
+            }
+
+            // Timer: a 3 px ink rule along the bottom, draining; 35% while hovered.
+            Rectangle {
+                x: 0;
+                y: parent.height - 3px;
+                height: 3px;
+                width: parent.width * clamp(root.remaining, 0, 1);
+                background: Theme.ink;
+                opacity: root.hovered ? 0.35 : 1;
+            }
+        }
+    }
+
+    // Snooze's tooltip, drawn in the window's transparent margin under the card.
+    // (Slint's own Tooltip opens a separate window, which would take focus.)
+    tip := Rectangle {
+        property <bool> show: snooze.hovered && root.phase == 1;
+        x: PopupFrame.left + 400px - self.width;
+        y: PopupFrame.top + 107px + 4px;
+        width: tip-text.preferred-width + 18px;
+        height: tip-text.preferred-height + 8px;
+        border-radius: 6px;
+        background: Theme.ink;
+        opacity: self.show ? 1 : 0;
+        animate opacity { delay: self.show ? 500ms : 0ms; duration: 120ms; }
+        tip-text := Text {
+            text: "Remind me again in 10 minutes";
+            font-size: 12px;
+            font-weight: 500;
+            color: Theme.paper;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// "Back in 10 minutes." Shows for 2 s after Snooze.
+export component SnoozeToast inherits Window {
+    in property <bool> reduced-motion;
+    in property <int> phase: 0;
+    in property <float> fade: 1;
+    out property <length> card-width: pill.width;
+
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    title: "HealthPopup";
+    default-font-family: Theme.font;
+    width: PopupFrame.left + pill.width + PopupFrame.right;
+    height: PopupFrame.top + pill.height + PopupFrame.bottom;
+
+    property <length> slide: 28px;
+    property <float> appear: 0;
+    states [
+        shown when root.phase == 1: {
+            slide: 0px;
+            appear: 1;
+            in {
+                animate slide { duration: 280ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+                animate appear { duration: 200ms; easing: cubic-bezier(0.23, 1, 0.32, 1); }
+            }
+        }
+        leaving when root.phase == 2: {
+            slide: 16px;
+            appear: 0;
+            in {
+                animate slide, appear { duration: 180ms; easing: ease-out; }
+            }
+        }
+    ]
+
+    pill := LiftCard {
+        x: PopupFrame.left + (root.reduced-motion ? 0px : root.slide);
+        y: PopupFrame.top;
+        width: row.preferred-width;
+        height: row.preferred-height;
+        border-radius: 14px;
+        field: Theme.field-stand;
+        opacity: root.reduced-motion ? root.fade : root.appear;
+        row := HorizontalLayout {
+            padding-top: 6px;
+            padding-bottom: 6px;
+            padding-left: 8px;
+            padding-right: 18px;
+            spacing: 6px;
+            Pip {
+                width: 38px;
+                height: 41px;
+                pose: Pose.snooze;
+            }
+            Text {
+                text: "Back in 10 minutes.";
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.ink;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
