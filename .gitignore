@@ -10,3 +10,6 @@
 .idea/
 Thumbs.db
 .DS_Store
+
+# Installer icon is copied from the build output
+/installer/healthpopup.ico
