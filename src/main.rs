@@ -147,9 +147,12 @@ fn main() {
     settings.start_with_windows = winapi::autostart_enabled();
     let exercises = load_exercises();
     let unit = if demo { Duration::from_secs(1) } else { Duration::from_secs(60) };
+    // std's hasher keys are random per run: a fresh exercise shuffle every launch.
+    let seed = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), Instant::now());
     let sched = Scheduler::new(
         scheduler_config(&settings, &exercises, unit),
         RealClock { start: Instant::now() },
+        seed,
     );
 
     let status = MenuItem::new("", false, None);

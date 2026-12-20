@@ -73,8 +73,12 @@ pub struct Scheduler<C: Clock> {
     cfg: Config,
     next_stand: Duration,
     next_exercise: Duration,
-    /// Index to start looking from for the next exercise in rotation.
-    rotation: usize,
+    /// Exercises still to show this round, shuffled; the next one is at the end.
+    round: Vec<usize>,
+    /// The exercise shown last, so a new round never starts with it.
+    last_exercise: Option<usize>,
+    /// State of the small random generator that shuffles each round.
+    rng: u64,
     /// A snoozed exercise comes back as itself, not as the next in rotation.
     repeat_exercise: Option<usize>,
     paused_until: Option<Duration>,
@@ -85,14 +89,17 @@ pub struct Scheduler<C: Clock> {
 }
 
 impl<C: Clock> Scheduler<C> {
-    pub fn new(cfg: Config, clock: C) -> Self {
+    /// `seed` drives the exercise shuffle: pass a random one in the app, a fixed one in tests.
+    pub fn new(cfg: Config, clock: C, seed: u64) -> Self {
         let now = clock.now();
         let mut s = Scheduler {
             clock,
             cfg,
             next_stand: now,
             next_exercise: now,
-            rotation: 0,
+            round: Vec::new(),
+            last_exercise: None,
+            rng: seed,
             repeat_exercise: None,
             paused_until: None,
             away: false,
@@ -250,14 +257,46 @@ impl<C: Clock> Scheduler<C> {
         self.cfg.exercises_enabled.iter().any(|&e| e)
     }
 
+    /// The next exercise in a shuffled rotation: every enabled exercise shows once
+    /// per round, each round in a fresh random order, never the same one twice in a row.
     fn take_exercise(&mut self) -> Option<Reminder> {
         if let Some(i) = self.repeat_exercise.take() {
+            self.last_exercise = Some(i);
             return Some(Reminder::Exercise(i));
         }
-        let n = self.cfg.exercises_enabled.len();
-        let i = (0..n).map(|k| (self.rotation + k) % n).find(|&i| self.enabled(i))?;
-        self.rotation = i + 1;
+        let enabled = &self.cfg.exercises_enabled;
+        self.round.retain(|&i| enabled.get(i).copied().unwrap_or(false));
+        if self.round.is_empty() {
+            self.new_round();
+        }
+        let i = self.round.pop()?;
+        self.last_exercise = Some(i);
         Some(Reminder::Exercise(i))
+    }
+
+    fn new_round(&mut self) {
+        let mut round: Vec<usize> = (0..self.cfg.exercises_enabled.len()).filter(|&i| self.enabled(i)).collect();
+        // Fisher-Yates.
+        for k in (1..round.len()).rev() {
+            let j = (self.next_random() % (k as u64 + 1)) as usize;
+            round.swap(k, j);
+        }
+        // The round is taken from the end: don't open it with the one just shown.
+        let n = round.len();
+        if n > 1 && Some(round[n - 1]) == self.last_exercise {
+            let j = (self.next_random() % (n as u64 - 1)) as usize;
+            round.swap(n - 1, j);
+        }
+        self.round = round;
+    }
+
+    /// splitmix64: tiny and good enough for shuffling a handful of exercises.
+    fn next_random(&mut self) -> u64 {
+        self.rng = self.rng.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.rng;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
     }
 
     fn in_working_hours(&self) -> bool {
@@ -276,6 +315,30 @@ mod tests {
     const MIN: Duration = Duration::from_secs(60);
     const SEC: Duration = Duration::from_secs(1);
     const N: usize = 8;
+    const SEED: u64 = 7;
+    const S: Kind = Kind::Stand;
+    const E: Kind = Kind::Exercise;
+
+    fn kind(r: Reminder) -> Kind {
+        match r {
+            Reminder::Stand => Kind::Stand,
+            Reminder::Exercise(_) => Kind::Exercise,
+        }
+    }
+
+    /// When each reminder fired and what kind it was, ignoring which exercise.
+    fn kinds(fired: &[(u32, Reminder)]) -> Vec<(u32, Kind)> {
+        fired.iter().map(|&(m, r)| (m, kind(r))).collect()
+    }
+
+    fn picks(s: &mut Scheduler<FakeClock>, n: usize) -> Vec<usize> {
+        (0..n)
+            .map(|_| match s.exercise_now() {
+                Some(Reminder::Exercise(i)) => i,
+                other => panic!("expected an exercise, got {other:?}"),
+            })
+            .collect()
+    }
 
     #[derive(Clone, Default)]
     struct FakeClock {
@@ -302,7 +365,7 @@ mod tests {
     fn setup_with(cfg: Config) -> (Scheduler<FakeClock>, FakeClock) {
         let clock = FakeClock::default();
         clock.start_minute.set(10 * 60); // 10:00
-        (Scheduler::new(cfg, clock.clone()), clock)
+        (Scheduler::new(cfg, clock.clone(), SEED), clock)
     }
 
     /// Advance minute by minute, ticking as an active user would; collect what fires and when.
@@ -322,10 +385,7 @@ mod tests {
     fn stand_up_every_30_and_exercise_every_20() {
         let (mut s, c) = setup();
         let fired = run(&mut s, &c, 59);
-        assert_eq!(
-            fired,
-            vec![(20, Reminder::Exercise(0)), (30, Reminder::Stand), (40, Reminder::Exercise(1))]
-        );
+        assert_eq!(kinds(&fired), vec![(20, E), (30, S), (40, E)]);
     }
 
     #[test]
@@ -339,7 +399,7 @@ mod tests {
     fn when_both_fall_due_together_stand_wins_and_exercise_moves_back_5_min() {
         let (mut s, c) = setup();
         let fired = run(&mut s, &c, 70);
-        assert_eq!(&fired[3..], &[(60, Reminder::Stand), (65, Reminder::Exercise(2))]);
+        assert_eq!(&kinds(&fired)[3..], &[(60, S), (65, E)]);
     }
 
     #[test]
@@ -348,7 +408,7 @@ mod tests {
         cfg.exercise_every = 29 * MIN;
         let (mut s, c) = setup_with(cfg);
         let fired = run(&mut s, &c, 36);
-        assert_eq!(fired, vec![(29, Reminder::Stand), (34, Reminder::Exercise(0))]);
+        assert_eq!(kinds(&fired), vec![(29, S), (34, E)]);
     }
 
     #[test]
@@ -369,27 +429,28 @@ mod tests {
         c.advance(20 * MIN - 31 * SEC);
         assert_eq!(s.tick(SEC, false), None);
         c.advance(SEC);
-        assert_eq!(s.tick(SEC, false), Some(Reminder::Exercise(0)));
+        assert_eq!(s.tick(SEC, false).map(kind), Some(E));
     }
 
     #[test]
     fn idle_under_5_min_changes_nothing() {
         let (mut s, c) = setup();
         c.advance(20 * MIN);
-        assert_eq!(s.tick(4 * MIN, false), Some(Reminder::Exercise(0)));
+        assert_eq!(s.tick(4 * MIN, false).map(kind), Some(E));
     }
 
     #[test]
     fn snooze_brings_the_same_reminder_back_after_10_min() {
         let (mut s, c) = setup();
         let fired = run(&mut s, &c, 20);
-        assert_eq!(fired, vec![(20, Reminder::Exercise(0))]);
-        s.snooze(Reminder::Exercise(0));
+        assert_eq!(kinds(&fired), vec![(20, E)]);
+        let snoozed = fired[0].1;
+        s.snooze(snoozed);
         let fired = run(&mut s, &c, 10);
         // Minute 30: stand and the snoozed exercise collide; stand first.
         assert_eq!(fired, vec![(10, Reminder::Stand)]);
         let fired = run(&mut s, &c, 5);
-        assert_eq!(fired, vec![(5, Reminder::Exercise(0))]);
+        assert_eq!(fired, vec![(5, snoozed)]);
     }
 
     #[test]
@@ -401,7 +462,7 @@ mod tests {
         s.snooze(Reminder::Stand);
         assert_eq!(s.next_due(), Some((Kind::Exercise, 5 * MIN)));
         c.advance(5 * MIN);
-        assert_eq!(s.tick(SEC, false), Some(Reminder::Exercise(0)));
+        assert_eq!(s.tick(SEC, false).map(kind), Some(E));
         c.advance(5 * MIN);
         assert_eq!(s.tick(SEC, false), Some(Reminder::Stand));
     }
@@ -417,7 +478,7 @@ mod tests {
         assert!(fired.is_empty());
         assert!(!s.is_paused());
         let fired = run(&mut s, &c, 20);
-        assert_eq!(fired, vec![(20, Reminder::Exercise(0))]);
+        assert_eq!(kinds(&fired), vec![(20, E)]);
     }
 
     #[test]
@@ -441,7 +502,7 @@ mod tests {
         assert!(fired.is_empty(), "nothing before 09:00: {fired:?}");
         // 09:00 restarted the timers.
         let fired = run(&mut s, &c, 20);
-        assert_eq!(fired, vec![(20, Reminder::Exercise(0))]);
+        assert_eq!(kinds(&fired), vec![(20, E)]);
     }
 
     #[test]
@@ -462,7 +523,7 @@ mod tests {
         c.advance(3 * MIN);
         assert_eq!(s.tick(SEC, true), None);
         c.advance(MIN);
-        assert_eq!(s.tick(SEC, false), Some(Reminder::Exercise(0)));
+        assert_eq!(s.tick(SEC, false).map(kind), Some(E));
     }
 
     #[test]
@@ -470,9 +531,64 @@ mod tests {
         let mut cfg = Config::standard(N);
         cfg.exercises_enabled = vec![false, true, false, true, false, false, false, false];
         let (mut s, _c) = setup_with(cfg);
-        assert_eq!(s.exercise_now(), Some(Reminder::Exercise(1)));
-        assert_eq!(s.exercise_now(), Some(Reminder::Exercise(3)));
-        assert_eq!(s.exercise_now(), Some(Reminder::Exercise(1)));
+        let p = picks(&mut s, 20);
+        // Only 1 and 3, and never twice in a row, so they alternate.
+        assert!(p.iter().all(|&i| i == 1 || i == 3), "{p:?}");
+        assert!(p.windows(2).all(|w| w[0] != w[1]), "{p:?}");
+    }
+
+    #[test]
+    fn every_exercise_shows_once_per_round_in_a_new_order() {
+        let (mut s, _c) = setup();
+        let rounds: Vec<Vec<usize>> = (0..6).map(|_| picks(&mut s, N)).collect();
+        for r in &rounds {
+            let mut sorted = r.clone();
+            sorted.sort();
+            assert_eq!(sorted, (0..N).collect::<Vec<_>>(), "round {r:?}");
+        }
+        assert!(rounds.windows(2).any(|w| w[0] != w[1]), "every round the same: {rounds:?}");
+        assert!(rounds.iter().any(|r| *r != (0..N).collect::<Vec<_>>()), "{rounds:?}");
+    }
+
+    #[test]
+    fn never_the_same_exercise_twice_in_a_row() {
+        for seed in 0..300 {
+            let mut s = Scheduler::new(Config::standard(N), FakeClock::default(), seed);
+            let p = picks(&mut s, 5 * N);
+            assert!(p.windows(2).all(|w| w[0] != w[1]), "seed {seed}: {p:?}");
+        }
+    }
+
+    #[test]
+    fn different_seeds_give_different_orders() {
+        let firsts: Vec<Vec<usize>> = (0..10)
+            .map(|seed| picks(&mut Scheduler::new(Config::standard(N), FakeClock::default(), seed), N))
+            .collect();
+        assert!(firsts.windows(2).any(|w| w[0] != w[1]), "{firsts:?}");
+    }
+
+    #[test]
+    fn a_switched_off_exercise_drops_out_of_the_current_round() {
+        let (mut s, _c) = setup();
+        let first = picks(&mut s, 2);
+        let mut cfg = s.config().clone();
+        let off = (0..N).find(|i| !first.contains(i)).unwrap();
+        cfg.exercises_enabled[off] = false;
+        s.set_config(cfg);
+        let rest = picks(&mut s, 3 * N);
+        assert!(!rest.contains(&off), "{rest:?}");
+        let mut round: Vec<usize> = first.iter().chain(&rest[..N - 3]).copied().collect();
+        round.sort();
+        assert_eq!(round, (0..N).filter(|&i| i != off).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn one_exercise_on_just_repeats() {
+        let mut cfg = Config::standard(N);
+        cfg.exercises_enabled = vec![false; N];
+        cfg.exercises_enabled[4] = true;
+        let (mut s, _c) = setup_with(cfg);
+        assert_eq!(picks(&mut s, 3), vec![4, 4, 4]);
     }
 
     #[test]
@@ -489,10 +605,10 @@ mod tests {
     fn exercise_now_restarts_the_exercise_timer() {
         let (mut s, c) = setup();
         c.advance(15 * MIN);
-        assert_eq!(s.exercise_now(), Some(Reminder::Exercise(0)));
+        assert_eq!(s.exercise_now().map(kind), Some(E));
         assert_eq!(s.next_due(), Some((Kind::Stand, 15 * MIN)));
         let fired = run(&mut s, &c, 20);
-        assert_eq!(fired, vec![(15, Reminder::Stand), (20, Reminder::Exercise(1))]);
+        assert_eq!(kinds(&fired), vec![(15, S), (20, E)]);
     }
 
     #[test]
@@ -513,7 +629,7 @@ mod tests {
         s.set_config(cfg);
         assert_eq!(s.next_due(), Some((Kind::Exercise, 20 * MIN)));
         let fired = run(&mut s, &c, 45);
-        assert_eq!(fired, vec![(20, Reminder::Exercise(0)), (40, Reminder::Exercise(1)), (45, Reminder::Stand)]);
+        assert_eq!(kinds(&fired), vec![(20, E), (40, E), (45, S)]);
     }
 
     #[test]
@@ -525,6 +641,7 @@ mod tests {
         s.set_config(cfg);
         assert_eq!(s.next_due(), Some((Kind::Exercise, 10 * MIN)));
         let fired = run(&mut s, &c, 10);
-        assert_eq!(fired, vec![(10, Reminder::Exercise(1))]);
+        assert_eq!(kinds(&fired), vec![(10, E)]);
+        assert_ne!(fired[0].1, Reminder::Exercise(0));
     }
 }

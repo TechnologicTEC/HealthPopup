@@ -43,7 +43,7 @@ It is a small, friendly companion rather than a productivity or health dashboard
 
 - **Stand/walk reminder:** default every 30 min, adjustable.
 - **Posture exercise:** default every 20 min, adjustable.
-- **The eight exercises rotate.**
+- **The eight exercises rotate in a shuffled order:** each one shows once before any repeats, every round is in a new random order, and the same exercise never shows twice in a row (a snoozed one still comes back as itself).
   1. Chin tuck
   2. Shoulder-blade squeeze
   3. Seated back extension over the chair
