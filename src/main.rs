@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
-const VERSION: &str = "0.1";
+const VERSION: &str = "0.2";
 const STAND_HEADLINE: &str = "Up you get.";
 const STAND_BODY: &str = "Walk around for two minutes.";
 /// How often to check idle time and the clock when nothing is due sooner.

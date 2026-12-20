@@ -76,7 +76,7 @@ winget install JRSoftware.InnoSetup
 .\installer\build.ps1
 ```
 
-This writes `installer\Output\HealthPopup-Setup-0.1.0.exe`. It is a per-user install, so it needs no admin rights:
+This writes `installer\Output\HealthPopup-Setup-0.2.0.exe`. It is a per-user install, so it needs no admin rights:
 - It installs to `%LOCALAPPDATA%\Programs\HealthPopup`.
 - It adds Start menu shortcuts, and can optionally add the HKCU Run entry that starts the app with Windows.
 - Uninstalling stops the app, removes its Run entry and deletes its settings.
