@@ -2,7 +2,7 @@
 ; Build with installer\build.ps1, which compiles the release exe first.
 
 #define AppName "HealthPopup"
-#define AppVersion "0.1.0"
+#define AppVersion "0.2.0"
 #define AppExe "HealthPopup.exe"
 
 [Setup]
